@@ -1,3 +1,93 @@
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: #070f24;
+  }
+  body {
+    @apply min-h-screen font-sans text-slate-100 antialiased;
+    background:
+      radial-gradient(90% 60% at 50% -15%, rgb(56 98 255 / 0.55) 0%, transparent 70%),
+      radial-gradient(60% 40% at 100% 100%, rgb(14 116 144 / 0.3) 0%, transparent 70%), #070f24;
+    background-attachment: fixed;
+  }
+  [class~="font-display"],
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-buoy;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-display text-base font-semibold
+      transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
+  }
+  .btn-buoy {
+    @apply btn bg-buoy text-sea-night shadow-[0_6px_20px_-6px_rgb(255_210_63/0.6)] hover:bg-yellow-300;
+  }
+  .btn-go {
+    @apply btn bg-go text-sea-night shadow-[0_6px_20px_-6px_rgb(61_220_132/0.5)] hover:brightness-110;
+  }
+  .btn-ghost {
+    @apply btn border border-white/15 bg-white/10 text-white hover:bg-white/15;
+  }
+
+  /* Glass panel a board sits in. */
+  .tray {
+    @apply inline-block rounded-2xl border border-white/15 p-2 pb-3 pr-3 text-sky-100/70 backdrop-blur;
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+    box-shadow: 0 24px 40px -16px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .tray-active {
+    border-color: #ffd23f;
+    animation: glow 1.8s ease-in-out infinite;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: 0;
+    width: 0.5rem;
+    height: 0.9rem;
+    border-radius: 2px;
+    animation: confetti linear forwards;
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 24px 40px -16px rgb(0 0 0 / 0.55), 0 0 0 1px #ffd23f, 0 0 36px rgb(255 210 63 / 0.35);
+  }
+  50% {
+    box-shadow: 0 24px 40px -16px rgb(0 0 0 / 0.55), 0 0 0 1px #ffd23f, 0 0 14px rgb(255 210 63 / 0.12);
+  }
+}
+@keyframes confetti {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,5 +1,8 @@
 node_modules
+**/node_modules
 .git
-.gitignore
+.scratch
+**/dist
+**/.env
+**/.env.local
 *.md
-dist

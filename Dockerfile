@@ -1,29 +1,22 @@
-# Base stage for building both client and server
-FROM node:18-alpine AS base
-WORKDIR /workspace
+FROM node:22-alpine
+RUN corepack enable
+WORKDIR /app
 
-# Install pnpm
-RUN npm install -g pnpm
+# Install deps first so this layer is cached until a package.json changes
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/client/package.json apps/client/
+COPY apps/server/package.json apps/server/
+COPY packages/protocol/package.json packages/protocol/
+RUN pnpm install --frozen-lockfile
 
-# Copy workspace files
-COPY pnpm-lock.yaml ./
-COPY . ./
+COPY . .
+RUN pnpm --filter client build
 
-# Install dependencies for both apps
-RUN pnpm install
-
-# Build the client app
-FROM base AS client-build
-WORKDIR /workspace/apps/client
-RUN pnpm build
-
-# Nginx stage for serving the client app
-FROM nginx:alpine AS nginx-client
-COPY --from=client-build /workspace/apps/client/dist /usr/share/nginx/html
-
-# Node.js stage for running the server
-FROM base AS node-server
-WORKDIR /workspace/apps/server
+ENV NODE_ENV=production \
+    PORT=3000 \
+    CLIENT_DIST=/app/apps/client/dist
 EXPOSE 3000
+USER node
+WORKDIR /app/apps/server
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:3000/health || exit 1
 CMD ["pnpm", "start"]
-

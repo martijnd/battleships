@@ -1,22 +1,7 @@
 services:
-  client:
-    build:
-      context: .
-      target: nginx-client
+  battleships:
+    build: .
+    restart: unless-stopped
+    # Only reachable from the host; the reverse proxy terminates TLS.
     ports:
-      - '3003:80'
-    networks:
-      - app-network
-
-  server:
-    build:
-      context: .
-      target: node-server
-    ports:
-      - '3004:3004' 
-    networks:
-      - app-network
-
-networks:
-  app-network:
-    driver: bridge
+      - "127.0.0.1:3004:3000"
