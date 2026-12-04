@@ -4,7 +4,7 @@ export const nl: Messages = {
   app: { name: "Zeeslag" },
   language: { label: "Taal" },
   home: {
-    title: "Zink hun vloot voordat ze de jouwe zinken.",
+    title: "Wie zinkt er eerst?",
     intro: "Start een spel, stuur de link naar een vriend en speel direct in je browser. Geen account, geen download.",
     start: "Start een spel",
     createFailed: "Het spel kon niet worden gemaakt. Controleer of de server draait en probeer het opnieuw.",

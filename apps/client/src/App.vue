@@ -3,30 +3,29 @@ import { LOCALES, locale, setLocale, t } from "./i18n";
 </script>
 
 <template>
-  <main class="mx-auto max-w-5xl px-3 py-3 sm:px-4 sm:py-10">
+  <main class="mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8">
     <header class="flex items-center justify-between gap-3">
-      <router-link to="/" class="inline-flex items-center gap-2 font-display text-lg sm:gap-2.5 sm:text-2xl">
-        <svg class="h-6 w-6 animate-bob sm:h-9 sm:w-9" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M4 22h32l-5 10H9z" fill="#ffd23f" />
-          <path d="M4 22h32l-1 2H5z" fill="#fff" opacity=".5" />
-          <rect x="14" y="12" width="12" height="10" rx="2" fill="#ff3b4e" />
-          <rect x="18" y="6" width="4" height="6" rx="1" fill="#fff" />
-          <circle cx="20" cy="17" r="2" fill="#fff" />
+      <router-link to="/" class="inline-flex items-center gap-2 font-display text-2xl uppercase tracking-wide sm:text-3xl">
+        <!-- A red peg, seen from above -->
+        <svg class="h-6 w-6 sm:h-7 sm:w-7" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="17" r="13" fill="#9c1d1d" />
+          <circle cx="16" cy="15" r="13" fill="#d62a2a" />
+          <circle cx="11.5" cy="10.5" r="3.5" fill="#fff" opacity=".55" />
         </svg>
-        {{ t("app.name") }}
+        <span class="leading-none">{{ t("app.name") }}</span>
       </router-link>
 
-      <div
-        class="flex rounded-full border border-white/15 bg-white/[0.07] p-0.5 text-xs font-bold"
-        role="group"
-        :aria-label="t('language.label')"
-      >
+      <div class="flex gap-1.5" role="group" :aria-label="t('language.label')">
         <button
           v-for="code in LOCALES"
           :key="code"
           type="button"
-          class="rounded-full px-2.5 py-1 uppercase transition-colors"
-          :class="locale === code ? 'bg-white text-sea-night' : 'text-white/70 hover:text-white'"
+          class="rounded-md px-2.5 py-1 font-display text-sm uppercase tracking-wide transition-[transform,box-shadow] duration-75"
+          :class="
+            locale === code
+              ? 'translate-y-[2px] bg-case text-label shadow-[0_1px_0_#3a5262]'
+              : 'bg-label text-print shadow-[inset_0_1px_0_rgb(255_255_255/.8),0_3px_0_#9fb0ba] hover:bg-white'
+          "
           :aria-pressed="locale === code"
           :lang="code"
           @click="setLocale(code)"

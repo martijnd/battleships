@@ -81,8 +81,6 @@ export class BoardScene {
   private scene = new THREE.Scene();
   private camera: THREE.OrthographicCamera;
   private cameraBase = new THREE.Vector3();
-  private water: THREE.Mesh;
-  private waterBase: Float32Array;
   private reticle: THREE.Group;
   private ghost: { key: string; group: THREE.Group } | null = null;
 
@@ -122,8 +120,6 @@ export class BoardScene {
     this.camera.lookAt(0, 0, 0);
 
     this.buildScenery();
-    this.water = this.scene.getObjectByName("water") as THREE.Mesh;
-    this.waterBase = Float32Array.from(this.water.geometry.attributes.position.array as ArrayLike<number>);
     this.reticle = this.buildReticle();
     this.scene.add(this.reticle);
 
@@ -254,11 +250,10 @@ export class BoardScene {
     sun.shadow.radius = 3;
     scene.add(sun);
 
-    // Water body: its front face shows below the surface. Kept below the
-    // lowest wave trough so it never pokes through.
+    // The board is a moulded plastic pegboard: a slab with a hole in every cell.
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(BOARD_SIZE, 0.5, BOARD_SIZE),
-      new THREE.MeshStandardMaterial({ color: "#0d5f8c", roughness: 0.6, flatShading: true })
+      new THREE.MeshStandardMaterial({ color: "#3d5c6d", roughness: 0.8, flatShading: true })
     );
     body.position.y = -0.3;
     scene.add(body);
@@ -268,15 +263,28 @@ export class BoardScene {
     const water = new THREE.Mesh(
       geo,
       new THREE.MeshStandardMaterial({
-        color: "#1b8dbd",
+        color: "#5d7f92",
         flatShading: true,
-        roughness: 0.35,
-        metalness: 0.15,
+        roughness: 0.85,
+        metalness: 0,
       })
     );
     water.name = "water";
     water.receiveShadow = true;
     scene.add(water);
+
+    // A peg hole in the middle of every cell.
+    const holes = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(0.09, 12).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: "#1e2f39" }),
+      BOARD_SIZE * BOARD_SIZE
+    );
+    const place = new THREE.Matrix4();
+    for (let i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+      place.makeTranslation((i % BOARD_SIZE) + 0.5 - HALF, 0.052, Math.floor(i / BOARD_SIZE) + 0.5 - HALF);
+      holes.setMatrixAt(i, place);
+    }
+    scene.add(holes);
 
     const pts: number[] = [];
     for (let i = 0; i <= BOARD_SIZE; i++) {
@@ -288,14 +296,14 @@ export class BoardScene {
     scene.add(
       new THREE.LineSegments(
         gridGeo,
-        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2 })
+        new THREE.LineBasicMaterial({ color: 0x2b4250, transparent: true, opacity: 0.55 })
       )
     );
   }
 
   private buildReticle() {
     const g = new THREE.Group();
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffd23f });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf2b632 });
     const arm = (x: number, z: number, horizontal: boolean) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? 0.28 : 0.06, 0.03, horizontal ? 0.06 : 0.28), mat);
       m.position.set(x, 0, z);
@@ -372,7 +380,7 @@ export class BoardScene {
       entry.sinkP = this.reduced ? 1 : clamp01((now - entry.sinkAt) / SINK_SECONDS);
     }
     const e = easeInOut(entry.sinkP);
-    const wobble = this.reduced ? 0 : 1;
+    const wobble = 0; // plastic pieces sit still in their holes
     const side = Math.sin(entry.phase) > 0 ? 1 : -1;
     visual.position.y = Math.sin(now * 1.3 + entry.phase) * 0.025 * wobble * (1 - e) - 0.27 * e;
     visual.rotation.x = Math.sin(now * 0.9 + entry.phase) * 0.03 * wobble * (1 - e) + side * 0.2 * e;
@@ -435,7 +443,7 @@ export class BoardScene {
     const key = keyOf(x, y);
     if (this.pegs.has(key)) return;
     const group = new THREE.Group();
-    const color = kind === "hit" ? "#ff3b4e" : "#f4f8fc";
+    const color = kind === "hit" ? "#d62a2a" : "#f1ecdf";
     const material = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.35 });
     const body = new THREE.Mesh(GEO.pegBody, material);
     body.position.y = 0.15;
@@ -528,7 +536,7 @@ export class BoardScene {
     core.position.set(at.x, 0.35, at.z);
     this.scene.add(core);
 
-    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true });
+    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xf2b632, transparent: true });
     const sparks = Array.from({ length: 14 }, () => {
       const mesh = new THREE.Mesh(GEO.spark, sparkMat);
       mesh.position.set(at.x, 0.3, at.z);
@@ -539,7 +547,7 @@ export class BoardScene {
       return { mesh, v };
     });
 
-    this.ringEffect(at, 0xffd23f, 3.2, 0.5);
+    this.ringEffect(at, 0xf2b632, 3.2, 0.5);
     for (let i = 0; i < 3; i++) this.spawnSmoke(at.x + (Math.random() - 0.5) * 0.3, 0.4, at.z, 1.6);
 
     const born = clock();
@@ -659,16 +667,6 @@ export class BoardScene {
     this.raf = requestAnimationFrame(this.tick);
     if (document.hidden) return;
     const now = clock();
-
-    if (!this.reduced) {
-      const pos = this.water.geometry.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < pos.count; i++) {
-        const x = this.waterBase[i * 3];
-        const z = this.waterBase[i * 3 + 2];
-        pos.setY(i, Math.sin(x * 1.1 + now * 0.9) * 0.015 + Math.cos(z * 1.3 + now * 0.7) * 0.015);
-      }
-      pos.needsUpdate = true;
-    }
 
     for (const entry of this.ships.values()) this.updateShip(entry, now);
     for (const peg of this.pegs.values()) this.updatePeg(peg, now);

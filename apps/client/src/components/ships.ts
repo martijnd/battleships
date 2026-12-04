@@ -1,10 +1,13 @@
 import type { ShipKind } from "@battleships/protocol";
 
-/** Candy hull colors, so every ship is recognisable at a glance. */
+/**
+ * Grey moulded-plastic ships, like the pieces of a travel board game. Each
+ * kind is a slightly different grey; length tells them apart in the lists.
+ */
 export const HULL: Record<ShipKind, string> = {
-  carrier: "#ff8a3d",
-  battleship: "#8b6cff",
-  cruiser: "#2fd27a",
-  submarine: "#ffd23f",
-  destroyer: "#ff6fb5",
+  carrier: "#a7aeb3",
+  battleship: "#9aa2a8",
+  cruiser: "#b1b7bb",
+  submarine: "#8f979d",
+  destroyer: "#a3aaaf",
 };

@@ -108,10 +108,10 @@ function onKey(event: KeyboardEvent) {
 /** Plain-grid fallback colours, used only when WebGL is unavailable. */
 function fallbackClass(x: number, y: number) {
   const state = props.cells.get(`${x},${y}`);
-  if (state === "hit") return "bg-peg";
-  if (state === "miss") return "bg-white/70";
+  if (state === "hit") return "bg-flag-red";
+  if (state === "miss") return "bg-white";
   const ship = props.ships?.find((s) => shipCells(s).some((c) => cellKey(c) === `${x},${y}`));
-  return ship ? "" : "bg-sky-800";
+  return ship ? "" : "bg-water";
 }
 function fallbackStyle(x: number, y: number) {
   const ship = props.ships?.find((s) => shipCells(s).some((c) => cellKey(c) === `${x},${y}`));
@@ -154,7 +154,7 @@ function fallbackStyle(x: number, y: number) {
         <canvas
           v-show="webgl"
           ref="canvas"
-          class="block w-full rounded-lg"
+          class="block w-full rounded-sm"
           :style="{ aspectRatio: String(ASPECT) }"
           tabindex="0"
           role="application"
@@ -164,7 +164,7 @@ function fallbackStyle(x: number, y: number) {
 
         <!-- Buttons for assistive tech (and the fallback when WebGL is missing). -->
         <div
-          :class="webgl ? 'sr-only' : 'grid grid-cols-10 gap-px rounded-lg bg-sky-950 p-px'"
+          :class="webgl ? 'sr-only' : 'grid grid-cols-10 gap-px rounded-sm bg-water-deep p-px'"
           :style="webgl ? undefined : { width: 'var(--bw)', height: `calc(var(--bw) / ${ASPECT})` }"
         >
           <template v-for="y in range" :key="y">

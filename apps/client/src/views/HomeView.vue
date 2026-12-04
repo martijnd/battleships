@@ -65,26 +65,28 @@ onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-  <section class="mt-10 grid grid-cols-[minmax(0,1fr)] items-center gap-12 md:mt-16 md:grid-cols-[minmax(0,1fr)_auto]">
-    <div class="flex max-w-md flex-col gap-6">
-      <h1 class="font-display text-4xl leading-[1.02] min-[380px]:text-5xl sm:text-6xl">{{ t("home.title") }}</h1>
-      <p class="text-lg text-slate-300">
+  <section class="mt-8 grid grid-cols-[minmax(0,1fr)] items-center gap-12 sm:mt-14 md:grid-cols-[minmax(0,1fr)_auto] md:gap-14">
+    <div class="flex max-w-lg flex-col gap-7">
+      <h1 class="font-display text-[clamp(3.25rem,14vw,6.5rem)] uppercase leading-[0.88] tracking-wide">{{ t("home.title") }}</h1>
+      <p class="max-w-md text-lg leading-relaxed text-print-soft">
         {{ t("home.intro") }}
       </p>
 
-      <button class="btn-buoy self-start text-xl" :disabled="busy" @click="create">{{ t("home.start") }}</button>
-      <p v-if="failed" class="rounded-xl bg-peg/90 px-4 py-2 text-sm font-semibold" role="alert">{{ t("home.createFailed") }}</p>
+      <div class="flex flex-col gap-4">
+        <button class="btn-primary self-start px-7 py-3.5 text-xl" :disabled="busy" @click="create">{{ t("home.start") }}</button>
+        <p v-if="failed" class="rounded-md bg-flag-red px-4 py-2 text-sm font-semibold text-white" role="alert">{{ t("home.createFailed") }}</p>
 
-      <form class="flex gap-2" @submit.prevent="join">
-        <input
-          v-model="code"
-          maxlength="6"
-          :placeholder="t('home.codePlaceholder')"
-          :aria-label="t('home.codeLabel')"
-          class="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-base font-bold uppercase tracking-widest text-white placeholder:font-medium placeholder:normal-case placeholder:tracking-normal placeholder:text-white/50"
-        />
-        <button class="btn-ghost" :disabled="!code.trim()">{{ t("home.join") }}</button>
-      </form>
+        <form class="flex max-w-sm gap-2" @submit.prevent="join">
+          <input
+            v-model="code"
+            maxlength="6"
+            :placeholder="t('home.codePlaceholder')"
+            :aria-label="t('home.codeLabel')"
+            class="min-w-0 flex-1 rounded-lg border-2 border-case-light/60 bg-white px-4 py-2.5 text-base font-bold uppercase tracking-[0.25em] text-print shadow-[inset_0_2px_3px_rgb(0_0_0/.1)] placeholder:font-medium placeholder:normal-case placeholder:tracking-normal placeholder:text-print-soft focus:border-case focus:outline-none"
+          />
+          <button class="btn-secondary" :disabled="!code.trim()">{{ t("home.join") }}</button>
+        </form>
+      </div>
     </div>
 
     <div class="hidden justify-self-center sm:block" aria-hidden="true">

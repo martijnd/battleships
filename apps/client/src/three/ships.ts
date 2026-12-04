@@ -8,7 +8,7 @@ export interface ShipModel {
   materials: THREE.MeshStandardMaterial[];
 }
 
-const STEEL = "#8d99a8";
+const STEEL = "#9aa2a8";
 const DARK = "#434c5a";
 const LIGHT = "#e3eaf2";
 
@@ -133,7 +133,7 @@ export function createShip(kind: ShipKind): ShipModel {
 export function createGhost(kind: ShipKind, valid: boolean): THREE.Group {
   const { group, materials } = createShip(kind);
   const ghost = new THREE.MeshBasicMaterial({
-    color: valid ? "#3ddc84" : "#ff3b4e",
+    color: valid ? "#3aa55c" : "#d62a2a",
     transparent: true,
     opacity: 0.6,
     depthWrite: false,

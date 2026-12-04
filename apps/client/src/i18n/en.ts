@@ -9,7 +9,7 @@ export const en = {
   app: { name: "Battleships" },
   language: { label: "Language" },
   home: {
-    title: "Sink their fleet before they sink yours.",
+    title: "Who sinks first?",
     intro: "Start a game, send the link to a friend and play right in your browser. No accounts, no downloads.",
     start: "Start a game",
     createFailed: "Couldn't create a game. Check that the server is running and try again.",

@@ -13,12 +13,12 @@ importers:
       '@battleships/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@fontsource-variable/bricolage-grotesque':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource-variable/figtree':
-        specifier: ^5.3.0
-        version: 5.3.0
+      '@fontsource/barlow':
+        specifier: 5.2.5
+        version: 5.2.5
+      '@fontsource/barlow-condensed':
+        specifier: 5.2.5
+        version: 5.2.5
       pinia:
         specifier: ^2.2.4
         version: 2.3.1(typescript@5.6.2)(vue@3.5.8(typescript@5.6.2))
@@ -409,11 +409,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/bricolage-grotesque@5.3.0':
-    resolution: {integrity: sha512-TLi9Q4hJjS2UvoTMRSS2nHu6c4R56lAw60NR9QYtVRCHn0XtsFpiEhNffZ8Glsoxu6wEEwLKBP8lb94J52PNBA==}
+  '@fontsource/barlow-condensed@5.2.5':
+    resolution: {integrity: sha512-ggz5MQX65HIeLek9db7jB+Duyvi8NlC1MHkd0u2s7UBgdXgxJHGnQ5IqI2GlYheScemH7ajMO47n6XKkmXRMtA==}
 
-  '@fontsource-variable/figtree@5.3.0':
-    resolution: {integrity: sha512-VRVodD7OiG7apQwE8/2fMjaqpY/a0qRJqL5HtYj8CKIVps+9amaFcdfKmDIf7iqYQx6iPLlArVXAfKeIZmVcNQ==}
+  '@fontsource/barlow@5.2.5':
+    resolution: {integrity: sha512-p+2XXEM7v85kbn0Dh8g0YLMjTCDiRCAi9nHik6w/2owZ9CkT1yYGGgaUMshJRqykh7efv1gE0QxAkOhZHd8tEg==}
 
   '@isaacs/cliui@8.0.2':
     resolution: {integrity: sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA==}
@@ -1521,9 +1521,9 @@ snapshots:
   '@esbuild/win32-x64@0.23.1':
     optional: true
 
-  '@fontsource-variable/bricolage-grotesque@5.3.0': {}
+  '@fontsource/barlow-condensed@5.2.5': {}
 
-  '@fontsource-variable/figtree@5.3.0': {}
+  '@fontsource/barlow@5.2.5': {}
 
   '@isaacs/cliui@8.0.2':
     dependencies:

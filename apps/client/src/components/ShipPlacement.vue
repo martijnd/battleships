@@ -12,7 +12,6 @@ import {
   shipLength,
 } from "@battleships/protocol";
 import Grid from "./Grid.vue";
-import { HULL } from "./ships";
 import { t } from "../i18n";
 
 const props = defineProps<{
@@ -97,59 +96,77 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         @leave="hover = null"
       />
       <!-- Right under the board, where your thumb already is while placing -->
-      <button class="btn-ghost" @click="rotate">
-        <svg
-          class="h-5 w-5 transition-transform duration-200"
-          :class="{ 'rotate-90': orientation === 'v' }"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-          <path d="M20 4v5h-5" />
-        </svg>
-        {{ t("placement.turn") }}
-      </button>
+      <div class="flex flex-wrap gap-3">
+        <button class="btn-secondary" @click="rotate">
+          <svg
+            class="h-5 w-5 transition-transform duration-200"
+            :class="{ 'rotate-90': orientation === 'v' }"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+            <path d="M20 4v5h-5" />
+          </svg>
+          {{ t("placement.turn") }}
+        </button>
+        <!-- Phones: once the fleet is complete, ready up from here instead of scrolling down -->
+        <button v-if="complete" class="btn-primary md:hidden" @click="emit('ready', placedList)">
+          {{ t("placement.ready") }}
+        </button>
+      </div>
     </div>
 
     <div class="flex w-full max-w-xs flex-col gap-4">
-      <p class="text-white/80">
+      <p class="leading-relaxed text-print-soft">
         {{ t("placement.pick") }}
         <span class="hidden md:inline">
-          {{ t("placement.keyBefore") }} <kbd class="rounded bg-white/20 px-1.5">R</kbd> {{ t("placement.keyAfter") }}
+          {{ t("placement.keyBefore") }} <kbd class="rounded bg-label px-1.5 font-bold text-print shadow-[0_2px_0_#9fb0ba]">R</kbd> {{ t("placement.keyAfter") }}
         </span>
         {{ t("placement.move") }}
       </p>
-      <ul class="flex flex-col gap-2">
+      <!-- Each hull drawn cell by cell: hollow until it is on the board, filled once placed -->
+      <ul class="flex flex-col gap-1.5">
         <li v-for="ship in FLEET" :key="ship.kind">
           <button
             type="button"
-            class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left font-display text-sm font-semibold capitalize transition-colors"
-            :class="selected === ship.kind ? 'bg-white text-sea-night' : 'border border-white/10 bg-white/[0.07] hover:bg-white/[0.12]'"
+            class="flex w-full items-center justify-between rounded-md border-2 px-3 py-2 text-left font-semibold transition-colors"
+            :class="selected === ship.kind ? 'border-case-dark bg-case text-label' : 'border-transparent bg-label text-print shadow-[0_3px_0_#9fb0ba] hover:bg-white'"
+            :aria-pressed="selected === ship.kind"
             @click="placed[ship.kind] ? pickUp(ship.kind) : (selected = ship.kind)"
           >
-            <span>{{ t(`ships.${ship.kind}`) }}</span>
-            <span class="flex items-center gap-2">
-              <span v-if="placed[ship.kind]" class="text-sm text-go-dark" :class="{ 'text-go': selected !== ship.kind }">
-                {{ t("placement.placed") }}
-              </span>
+            <span class="flex flex-col leading-tight">
+              {{ t(`ships.${ship.kind}`) }}
+              <span v-if="placed[ship.kind]" class="text-xs font-medium opacity-70">{{ t("placement.placed") }}</span>
+            </span>
+            <span class="flex gap-[3px]" aria-hidden="true">
               <span
-                class="block h-4 rounded-full shadow-[inset_0_-2px_0_rgb(0_0_0/.2)]"
-                :style="{ width: `${shipLength(ship.kind) * 0.9}rem`, background: HULL[ship.kind] }"
+                v-for="n in shipLength(ship.kind)"
+                :key="n"
+                class="block h-3.5 w-3.5 rounded-[2px] border-2"
+                :class="
+                  placed[ship.kind]
+                    ? selected === ship.kind
+                      ? 'border-label bg-label'
+                      : 'border-case bg-case'
+                    : selected === ship.kind
+                      ? 'border-label/70'
+                      : 'border-case/60'
+                "
               />
             </span>
           </button>
         </li>
       </ul>
       <div class="flex flex-wrap gap-2">
-        <button class="btn-ghost" @click="randomize">{{ t("placement.shuffle") }}</button>
-        <button class="btn-ghost" @click="clear">{{ t("placement.clear") }}</button>
+        <button class="btn-secondary" @click="randomize">{{ t("placement.shuffle") }}</button>
+        <button class="btn-secondary" @click="clear">{{ t("placement.clear") }}</button>
       </div>
-      <button class="btn-go" :disabled="!complete" @click="emit('ready', placedList)">
+      <button class="btn-primary py-3 text-lg" :class="{ 'max-md:hidden': complete }" :disabled="!complete" @click="emit('ready', placedList)">
         {{ t("placement.ready") }}
       </button>
     </div>

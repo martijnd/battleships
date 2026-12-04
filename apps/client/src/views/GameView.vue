@@ -31,6 +31,8 @@ watch(
   { immediate: true }
 );
 const noShots = new Map();
+/** Scoreboard style: 01, 02, … */
+const pad = (n: number) => String(n).padStart(2, "0");
 const hasScore = computed(() => !!view.value && view.value.score.you + view.value.score.opponent > 0);
 
 const inviteUrl = computed(() => `${location.origin}/g/${props.id}`);
@@ -64,43 +66,43 @@ const boards = computed(() => {
 </script>
 
 <template>
-  <div class="mt-2 sm:mt-8">
+  <div class="mt-5 sm:mt-10">
     <div v-if="store.status === 'failed'" class="flex max-w-md flex-col items-start gap-4">
-      <p class="rounded-xl bg-peg/90 px-4 py-3 font-semibold" role="alert">{{ t(`errors.${store.errorCode ?? "bad-message"}`) }}</p>
-      <button class="btn-buoy" @click="router.push('/')">{{ t("game.back") }}</button>
+      <p class="rounded-md bg-flag-red px-4 py-3 font-semibold text-white" role="alert">{{ t(`errors.${store.errorCode ?? "bad-message"}`) }}</p>
+      <button class="btn-secondary" @click="router.push('/')">{{ t("game.back") }}</button>
     </div>
-    <p v-else-if="!view" class="font-display text-xl text-white/80">{{ t("game.connecting") }}</p>
+    <p v-else-if="!view" class="font-display text-2xl text-print-soft">{{ t("game.connecting") }}</p>
 
     <template v-else>
       <div
         v-if="store.status === 'replaced'"
-        class="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-buoy px-4 py-2 text-sea-night sm:mb-5"
+        class="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-lamp-amber px-4 py-2 text-print sm:mb-6"
         role="status"
       >
         <span class="font-semibold">{{ t("game.replaced") }}</span>
-        <button class="rounded-lg bg-sea-night/15 px-3 py-1 text-sm font-semibold hover:bg-sea-night/25" @click="store.takeOver()">
+        <button class="rounded-md bg-label px-3 py-0.5 text-sm font-bold text-print shadow-[0_2px_0_#9fb0ba] hover:bg-white" @click="store.takeOver()">
           {{ t("game.takeOver") }}
         </button>
       </div>
       <p
         v-else-if="store.status === 'reconnecting'"
-        class="mb-5 inline-block rounded-full bg-buoy px-4 py-1.5 text-sm font-semibold text-sea-night"
+        class="mb-4 inline-block rounded-lg bg-lamp-amber px-4 py-1.5 text-sm font-semibold text-print sm:mb-6"
         role="status"
       >
         {{ t("game.reconnecting") }}
       </p>
       <p
         v-else-if="view.phase !== 'waiting' && !view.opponentConnected"
-        class="mb-5 inline-block rounded-full bg-buoy px-4 py-1.5 text-sm font-semibold text-sea-night"
+        class="mb-4 inline-block rounded-lg bg-lamp-amber px-4 py-1.5 text-sm font-semibold text-print sm:mb-6"
         role="status"
       >
         {{ t("game.opponentLeft") }}
       </p>
 
       <!-- Invite -->
-      <section v-if="view.phase === 'waiting'" class="mb-8 flex max-w-lg flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-5">
-        <h2 class="font-display text-2xl">{{ t("game.invite.title") }}</h2>
-        <p class="text-slate-300">
+      <section v-if="view.phase === 'waiting'" class="inset mb-10 flex max-w-lg flex-col gap-3 p-5">
+        <h2 class="font-display text-3xl uppercase tracking-wide">{{ t("game.invite.title") }}</h2>
+        <p class="text-label/80">
           {{ t("game.invite.text") }}
         </p>
         <div class="flex gap-2">
@@ -108,38 +110,38 @@ const boards = computed(() => {
             readonly
             :value="inviteUrl"
             :aria-label="t('game.invite.linkLabel')"
-            class="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 font-medium"
+            class="min-w-0 flex-1 rounded-md border-2 border-case-dark bg-white px-3 py-2 font-medium text-print shadow-[inset_0_2px_3px_rgb(0_0_0/.15)] focus:border-lamp-amber focus:outline-none"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button class="btn-buoy" @click="copyInvite">{{ copied ? t("game.invite.copied") : t("game.invite.copy") }}</button>
+          <button class="btn-secondary" @click="copyInvite">{{ copied ? t("game.invite.copied") : t("game.invite.copy") }}</button>
         </div>
-        <p class="text-sm text-white/70">
-          {{ t("game.invite.orCode") }} <strong class="font-display text-lg tracking-widest text-white">{{ id }}</strong>
+        <p class="text-sm text-label/80">
+          {{ t("game.invite.orCode") }} <strong class="ml-1 font-display text-3xl tracking-[0.2em] text-white">{{ id }}</strong>
         </p>
       </section>
 
       <!-- Placing ships -->
       <template v-if="view.phase === 'waiting' || view.phase === 'placing'">
-        <p v-if="hasScore" class="mb-3 text-sm font-semibold text-slate-300">
-          {{ t("game.score.label") }}: {{ t("game.score.you") }} {{ view.score.you }} – {{ view.score.opponent }} {{ t("game.score.opponent") }}
+        <p v-if="hasScore" class="mb-3 font-display text-xl uppercase tracking-wide text-print-soft">
+          {{ t("game.score.label") }}: {{ t("game.score.you") }} {{ pad(view.score.you) }} – {{ pad(view.score.opponent) }} {{ t("game.score.opponent") }}
         </p>
         <section v-if="!view.youReady">
-          <h2 class="mb-4 font-display text-2xl">{{ t("game.place.title") }}</h2>
+          <h2 class="mb-5 font-display text-3xl uppercase tracking-wide sm:text-4xl">{{ t("game.place.title") }}</h2>
           <ShipPlacement :initial="lastFleet" @ready="store.ready" />
         </section>
         <!-- Ready: show the fleet you submitted, and let you take it back to change it -->
-        <section v-else class="flex flex-col items-start gap-5">
-          <p class="font-display text-xl sm:text-2xl">
+        <section v-else class="flex flex-col items-start gap-6">
+          <h2 class="font-display text-3xl uppercase tracking-wide sm:text-4xl">
             <template v-if="view.phase === 'placing'">
               {{ t("game.place.waitingForOpponent") }}<span class="inline-flex gap-0.5">
                 <i v-for="n in 3" :key="n" class="not-italic [animation:dots_1.2s_infinite]" :style="{ animationDelay: `${n * 0.2}s` }">.</i>
               </span>
             </template>
             <template v-else>{{ t("game.place.fleetReady") }}</template>
-          </p>
-          <div class="flex flex-col items-start gap-4 md:flex-row md:items-end md:gap-8">
+          </h2>
+          <div class="flex flex-col items-start gap-5 md:flex-row md:items-end md:gap-8">
             <Grid :cells="noShots" :ships="view.ships" :label="t('game.boards.mine')" />
-            <button class="btn-ghost" @click="store.unready()">{{ t("game.place.edit") }}</button>
+            <button class="btn-secondary" @click="store.unready()">{{ t("game.place.edit") }}</button>
           </div>
         </section>
       </template>
@@ -147,48 +149,53 @@ const boards = computed(() => {
       <!-- Battle -->
       <section v-if="view.phase === 'playing' || view.phase === 'finished'">
         <Confetti v-if="view.winner === 'you'" />
-        <div class="mb-2 flex flex-wrap items-center gap-2 sm:mb-6 sm:gap-4">
+        <div class="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mb-7">
+          <!-- Whose move it is, shown as an indicator lamp: amber yours, off theirs, green won, red lost. -->
           <h2
             :key="`${view.phase}-${view.yourTurn}-${view.winner}`"
-            class="inline-block animate-pop rounded-full px-4 py-1 font-display text-base sm:px-5 sm:py-2 sm:text-2xl"
-            :class="
-              view.phase === 'finished'
-                ? view.winner === 'you'
-                  ? 'bg-go text-sea-night'
-                  : 'bg-peg text-white'
-                : view.yourTurn
-                  ? 'bg-buoy text-sea-night'
-                  : 'border border-white/15 bg-white/10'
-            "
+            class="flex animate-pop items-center gap-3 font-display text-2xl uppercase tracking-wide sm:text-4xl"
           >
+            <span
+              class="h-4 w-4 shrink-0 rounded-full sm:h-5 sm:w-5"
+              :class="
+                view.phase === 'finished'
+                  ? view.winner === 'you'
+                    ? 'bg-lamp-green shadow-[0_0_0_2px_rgb(0_0_0/.25),0_0_12px_2px_rgb(58_165_92/.8)]'
+                    : 'bg-peg-red shadow-[0_0_0_2px_rgb(0_0_0/.25),0_0_12px_2px_rgb(214_42_42/.7)]'
+                  : view.yourTurn
+                    ? 'animate-glow bg-lamp-amber'
+                    : 'bg-[#8a969d] shadow-[inset_0_2px_3px_rgb(0_0_0/.35),0_0_0_2px_rgb(0_0_0/.15)]'
+              "
+              aria-hidden="true"
+            />
             <template v-if="view.phase === 'finished'">
               {{ view.winner === "you" ? t("game.turn.won") : t("game.turn.lost") }}
             </template>
             <template v-else-if="view.yourTurn">{{ t("game.turn.yours") }}</template>
-            <template v-else>{{ t("game.turn.theirs") }}</template>
+            <template v-else><span class="text-print-soft">{{ t("game.turn.theirs") }}</span></template>
           </h2>
           <span
             v-if="hasScore"
-            class="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-sm font-semibold sm:text-base"
+            class="rounded-md bg-print px-3 py-1 font-display text-xl tabular-nums tracking-wider text-lamp-amber shadow-[inset_0_2px_4px_rgb(0_0_0/.5)] sm:text-2xl"
             :aria-label="t('game.score.label')"
           >
-            {{ t("game.score.you") }} {{ view.score.you }} – {{ view.score.opponent }} {{ t("game.score.opponent") }}
+            {{ t("game.score.you") }} {{ pad(view.score.you) }} – {{ pad(view.score.opponent) }} {{ t("game.score.opponent") }}
           </span>
           <template v-if="view.phase === 'finished'">
-            <button v-if="!view.youWantRematch" class="btn-buoy !px-4 !py-1.5 text-sm sm:text-base" @click="store.rematch()">
+            <button v-if="!view.youWantRematch" class="btn-primary !px-4 !py-1.5 text-sm sm:text-base" @click="store.rematch()">
               {{ t("game.playAgain") }}
             </button>
-            <span v-else class="text-sm font-semibold text-slate-300 sm:text-base" role="status">{{ t("game.rematch.waiting") }}</span>
-            <span v-if="view.opponentWantsRematch && !view.youWantRematch" class="text-sm font-semibold text-buoy sm:text-base" role="status">
+            <span v-else class="text-sm font-semibold text-print-soft sm:text-base" role="status">{{ t("game.rematch.waiting") }}</span>
+            <span v-if="view.opponentWantsRematch && !view.youWantRematch" class="text-sm font-bold text-peg-red sm:text-base" role="status">
               {{ t("game.rematch.opponentWants") }}
             </span>
           </template>
         </div>
 
-        <div class="flex flex-col gap-2 sm:gap-10 lg:flex-row lg:gap-12">
+        <div class="flex flex-col gap-3 sm:gap-10 lg:flex-row lg:gap-12">
           <!-- keyed by id, not title, so switching language does not rebuild the 3D boards -->
           <div v-for="board in boards" :key="board.id">
-            <h3 class="mb-3 hidden font-display text-base text-slate-300 sm:block">{{ board.title }}</h3>
+            <h3 class="mb-3 hidden font-display text-2xl uppercase tracking-wide sm:block">{{ board.title }}</h3>
             <Grid
               compact
               :cells="board.cells"
@@ -202,28 +209,33 @@ const boards = computed(() => {
               <!-- Phones: title and fleet status live inside the frame to save height -->
               <template #header>
                 <div class="mb-1 flex items-center justify-between px-1 sm:hidden">
-                  <span class="font-display text-xs text-slate-300">{{ board.title }}</span>
-                  <span class="flex gap-1.5">
+                  <span class="font-display text-base uppercase leading-none tracking-wide text-label">{{ board.title }}</span>
+                  <span class="flex items-center gap-1">
                     <span
                       v-for="ship in FLEET"
                       :key="ship.kind"
-                      class="h-2.5 w-2.5 rounded-full transition-opacity"
-                      :class="board.sunk.includes(ship.kind) ? 'opacity-25' : ''"
-                      :style="{ background: HULL[ship.kind] }"
+                      class="h-1.5 rounded-sm transition-opacity"
+                      :class="board.sunk.includes(ship.kind) ? 'opacity-20' : ''"
+                      :style="{ width: `${ship.length * 0.3}rem`, background: HULL[ship.kind] }"
                       :title="t(`ships.${ship.kind}`)"
                     />
                   </span>
                 </div>
               </template>
             </Grid>
-            <ul class="mt-4 hidden flex-wrap gap-2 text-sm font-semibold capitalize sm:flex">
+            <!-- Fleet status: each hull drawn to length, struck through once sunk -->
+            <ul class="mt-5 hidden flex-wrap gap-x-5 gap-y-2 text-sm font-semibold sm:flex">
               <li
                 v-for="ship in FLEET"
                 :key="ship.kind"
-                class="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1"
-                :class="{ 'line-through opacity-50': board.sunk.includes(ship.kind) }"
+                class="flex items-center gap-2"
+                :class="{ 'text-print-soft/60 line-through': board.sunk.includes(ship.kind) }"
               >
-                <span class="h-2.5 w-2.5 rounded-full" :style="{ background: HULL[ship.kind] }" />
+                <span
+                  class="h-2 rounded-sm"
+                  :class="{ 'opacity-30': board.sunk.includes(ship.kind) }"
+                  :style="{ width: `${ship.length * 0.45}rem`, background: HULL[ship.kind] }"
+                />
                 {{ t(`ships.${ship.kind}`) }}
               </li>
             </ul>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const colors = ["#ffd23f", "#ff3b4e", "#3ddc84", "#ff6fb5", "#8b6cff", "#ffffff"];
+// A shower of pegs: red hits, white misses, and a few lamp colours.
+const colors = ["#d62a2a", "#f1ecdf", "#d62a2a", "#f1ecdf", "#3aa55c", "#f2b632"];
 const pieces = Array.from({ length: 48 }, (_, i) => ({
   left: `${Math.random() * 100}%`,
   background: colors[i % colors.length],
