@@ -3,6 +3,7 @@ import type { Messages } from "./en";
 export const nl: Messages = {
   app: { name: "Zeeslag" },
   language: { label: "Taal" },
+  sound: { label: "Geluid" },
   home: {
     title: "Wie zinkt er eerst?",
     intro: "Start een spel, stuur de link naar een vriend en speel direct in je browser. Geen account, geen download.",

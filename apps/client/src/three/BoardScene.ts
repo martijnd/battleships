@@ -21,6 +21,8 @@ export type PegKind = "hit" | "miss";
 export interface BoardHandlers {
   onHover(cell: Cell | null): void;
   onClick(cell: Cell): void;
+  /** Called at the moments a sound belongs to, in step with the animation. */
+  onSound?(sound: "launch" | "hit" | "miss" | "sink"): void;
 }
 
 const HALF = BOARD_SIZE / 2;
@@ -194,8 +196,12 @@ export class BoardScene {
     for (const [key, kind] of cells) {
       if (this.pegs.has(key)) continue;
       const [x, y] = key.split(",").map(Number);
-      if (instant || this.reduced) this.addPeg(x, y, kind, false);
-      else this.launchShell(x, y, kind, index++ * SHOT_STAGGER_SECONDS);
+      if (instant) this.addPeg(x, y, kind, false);
+      else if (this.reduced) {
+        // No shell flight to watch, but the result is still worth hearing.
+        this.addPeg(x, y, kind, false);
+        this.handlers.onSound?.(kind);
+      } else this.launchShell(x, y, kind, index++ * SHOT_STAGGER_SECONDS);
     }
   }
 
@@ -377,7 +383,9 @@ export class BoardScene {
       if (p >= 1) entry.spawnAt = null;
     }
     if (entry.sunk && entry.sinkAt !== null && now >= entry.sinkAt) {
+      const before = entry.sinkP;
       entry.sinkP = this.reduced ? 1 : clamp01((now - entry.sinkAt) / SINK_SECONDS);
+      if (before === 0 && entry.sinkP > 0) this.handlers.onSound?.("sink");
     }
     const e = easeInOut(entry.sinkP);
     const wobble = 0; // plastic pieces sit still in their holes
@@ -415,6 +423,7 @@ export class BoardScene {
     this.effects.push((now) => {
       if (now < start) return false;
       const t = clamp01((now - start) / duration);
+      if (!mesh.visible) this.handlers.onSound?.("launch");
       mesh.visible = true;
       mesh.position.lerpVectors(from, to, Math.pow(t, 1.7));
       if (t < 1) return false;
@@ -428,6 +437,7 @@ export class BoardScene {
 
   private impact(x: number, y: number, kind: PegKind) {
     const at = cellCentre(x, y);
+    this.handlers.onSound?.(kind);
     if (kind === "hit") {
       this.explosion(at);
       this.shakeUntil = clock() + 0.3;

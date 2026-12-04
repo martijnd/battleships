@@ -13,6 +13,7 @@ import {
 } from "@battleships/protocol";
 import Grid from "./Grid.vue";
 import { t } from "../i18n";
+import { play } from "../audio/sfx";
 
 const props = defineProps<{
   /** Fleet to start from, e.g. the one you just took back to change. */
@@ -52,11 +53,13 @@ function pickUp(kind: ShipKind) {
   if (removed) orientation.value = removed.orientation;
   placed.value = rest;
   selected.value = kind;
+  if (removed) play("pick");
 }
 
 function onClick(x: number, y: number) {
   if (preview.value?.valid) {
     placed.value = { ...placed.value, [preview.value.ship.kind]: preview.value.ship };
+    play("place");
     selected.value = FLEET.find((s) => !placed.value[s.kind])?.kind ?? null;
     return;
   }
@@ -64,11 +67,15 @@ function onClick(x: number, y: number) {
   if (kind) pickUp(kind);
 }
 
-const rotate = () => (orientation.value = orientation.value === "h" ? "v" : "h");
+function rotate() {
+  orientation.value = orientation.value === "h" ? "v" : "h";
+  play("pick");
+}
 
 function randomize() {
   placed.value = Object.fromEntries(randomFleet().map((s) => [s.kind, s]));
   selected.value = null;
+  play("place");
 }
 
 function clear() {

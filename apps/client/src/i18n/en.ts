@@ -8,6 +8,7 @@ import type { ErrorCode, ShipKind } from "@battleships/protocol";
 export const en = {
   app: { name: "Battleships" },
   language: { label: "Language" },
+  sound: { label: "Sound" },
   home: {
     title: "Who sinks first?",
     intro: "Start a game, send the link to a friend and play right in your browser. No accounts, no downloads.",

@@ -10,6 +10,7 @@ import ShipPlacement from "../components/ShipPlacement.vue";
 import { shotCells } from "../components/boardCells";
 import { HULL } from "../components/ships";
 import { t } from "../i18n";
+import { play } from "../audio/sfx";
 
 const props = defineProps<{ id: string }>();
 const store = useGameStore();
@@ -31,6 +32,17 @@ watch(
   { immediate: true }
 );
 const noShots = new Map();
+// Sounds for what the presented view changes: they follow the board animations,
+// because the presented view itself waits for them. Nothing plays on first load.
+watch(
+  () => (view.value ? { phase: view.value.phase, yourTurn: view.value.yourTurn, winner: view.value.winner } : null),
+  (now, before) => {
+    if (!now || !before) return;
+    if (now.phase === "finished" && before.phase === "playing") play(now.winner === "you" ? "win" : "lose");
+    else if (now.phase === "playing" && now.yourTurn && !before.yourTurn) play("turn");
+  }
+);
+
 /** Scoreboard style: 01, 02, … */
 const pad = (n: number) => String(n).padStart(2, "0");
 const hasScore = computed(() => !!view.value && view.value.score.you + view.value.score.opponent > 0);
@@ -198,6 +210,7 @@ const boards = computed(() => {
             <h3 class="mb-3 hidden font-display text-2xl uppercase tracking-wide sm:block">{{ board.title }}</h3>
             <Grid
               compact
+              sounds
               :cells="board.cells"
               :ships="board.ships"
               :sunk="board.sunk"

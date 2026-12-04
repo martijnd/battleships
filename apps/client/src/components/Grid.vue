@@ -4,6 +4,7 @@ import { BOARD_SIZE, PlacedShip, ShipKind, shipCells, cellKey } from "@battleshi
 import { ASPECT, rowFrac } from "../three/layout";
 import type { BoardScene, Cell } from "../three/BoardScene";
 import { HULL } from "./ships";
+import { play } from "../audio/sfx";
 import { t } from "../i18n";
 
 export type CellState = "hit" | "miss";
@@ -23,6 +24,8 @@ const props = defineProps<{
   label?: string;
   /** Phones: size the board so two of them fit on screen at once. */
   compact?: boolean;
+  /** Play the shot and sinking sounds for this board (off for the decorative demo). */
+  sounds?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -63,6 +66,9 @@ onMounted(async () => {
     scene = new BoardScene(canvas.value, {
       onHover: moveCursor,
       onClick: (cell) => emit("click", cell.x, cell.y),
+      onSound: (sound) => {
+        if (props.sounds) play(sound);
+      },
     });
     observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
