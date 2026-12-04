@@ -124,8 +124,8 @@ function fallbackStyle(x: number, y: number) {
     class="tray select-none sm:[--bw:24rem] lg:[--bw:26rem] max-sm:p-1.5 max-sm:pb-2 max-sm:pr-2"
     :class="[
       compact
-        ? 'max-sm:[--bw:min(21rem,calc(100vw_-_3.6rem),calc((50dvh_-_6.6rem)*var(--aspect)))]'
-        : 'max-sm:[--bw:min(21rem,calc(100vw_-_3.6rem))]',
+        ? 'max-sm:[--bw:min(21rem,calc(100vw_-_4rem),calc((50dvh_-_6.6rem)*var(--aspect)))]'
+        : 'max-sm:[--bw:min(21rem,calc(100vw_-_4rem))]',
       { 'tray-active': active },
     ]"
     :style="{ '--aspect': String(ASPECT) }"

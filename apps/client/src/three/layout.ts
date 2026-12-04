@@ -29,3 +29,9 @@ export const SHOT_STAGGER_SECONDS = 0.18;
 /** How long the UI waits after a shot before it shows what the shot changed. */
 export const SHOT_ANIMATION_MS = (SHELL_SECONDS + PEG_DROP_SECONDS) * 1000 + 150;
 export const SHOT_STAGGER_MS = SHOT_STAGGER_SECONDS * 1000;
+
+/** A sunk ship: a revealed wreck appears and waits a moment, then it goes under. */
+export const WRECK_DELAY_SECONDS = 0.9;
+export const SINK_SECONDS = 2;
+/** How long firing stays blocked after a shot sinks a ship, so you can watch it go down. */
+export const SINK_ANIMATION_MS = (WRECK_DELAY_SECONDS + SINK_SECONDS) * 1000 + 100;

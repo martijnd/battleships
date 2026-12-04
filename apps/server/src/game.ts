@@ -20,6 +20,10 @@ interface PlayerState {
   ships: PlacedShip[] | null;
   /** Shots this player has received. */
   shotsReceived: Shot[];
+  /** Games won in this session. */
+  wins: number;
+  /** Asked to play again after a finished game. */
+  wantsRematch: boolean;
 }
 
 export type Result<T = void> =
@@ -37,7 +41,7 @@ const other = (seat: Seat): Seat => (seat === "p1" ? "p2" : "p1");
 
 /**
  * One game of battleships. Pure state machine: no sockets, no timers.
- * waiting -> placing -> playing -> finished
+ * waiting -> placing -> playing -> finished, and back to placing on a rematch.
  */
 export class Game {
   readonly createdAt = Date.now();
@@ -80,6 +84,8 @@ export class Game {
       connected: true,
       ships: null,
       shotsReceived: [],
+      wins: 0,
+      wantsRematch: false,
     };
     return ok({ seat, token: newToken });
   }
@@ -108,6 +114,38 @@ export class Game {
     return ok(undefined);
   }
 
+  /** Take the fleet back to change it. Only possible until both players are ready. */
+  unready(seat: Seat): Result {
+    this.touch();
+    const player = this.players[seat];
+    if (!player) return fail("not-joined", "You have not joined this game");
+    if (this.phase === "playing" || this.phase === "finished") {
+      return fail("wrong-phase", "The game has already started");
+    }
+    if (!player.ships) return fail("not-ready", "You are not ready yet");
+    player.ships = null;
+    return ok(undefined);
+  }
+
+  /** Ask for another round. Once both players have asked, a fresh game starts. */
+  rematch(seat: Seat): Result<{ started: boolean }> {
+    this.touch();
+    const player = this.players[seat];
+    if (!player) return fail("not-joined", "You have not joined this game");
+    if (this.phase !== "finished") return fail("wrong-phase", "The game is not over yet");
+    player.wantsRematch = true;
+    const { p1, p2 } = this.players;
+    if (!p1?.wantsRematch || !p2?.wantsRematch) return ok({ started: false });
+
+    for (const p of [p1, p2]) {
+      p.ships = null;
+      p.shotsReceived = [];
+      p.wantsRematch = false;
+    }
+    this.winner = null;
+    return ok({ started: true });
+  }
+
   /** A hit keeps the turn, a miss passes it. */
   fire(seat: Seat, x: number, y: number): Result<{ hit: boolean }> {
     this.touch();
@@ -128,6 +166,7 @@ export class Game {
 
     if (allSunk(target.ships!, target.shotsReceived)) {
       this.winner = seat;
+      this.players[seat]!.wins++;
     } else if (!hit) {
       this.turn = other(seat);
     }
@@ -154,6 +193,9 @@ export class Game {
       sunkOpponentShips:
         opponent?.ships ? sunkShips(opponent.ships, opponent.shotsReceived) : [],
       opponentShips: finished ? (opponent?.ships ?? null) : null,
+      score: { you: me?.wins ?? 0, opponent: opponent?.wins ?? 0 },
+      youWantRematch: !!me?.wantsRematch,
+      opponentWantsRematch: !!opponent?.wantsRematch,
     };
   }
 

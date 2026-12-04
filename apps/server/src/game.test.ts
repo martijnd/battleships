@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLEET, PlacedShip, shipCells } from "@battleships/protocol";
+import { FLEET, PlacedShip, Seat, shipCells } from "@battleships/protocol";
 import { Game } from "./game";
 
 // Fleet laid out in rows 0..4, all horizontal from x=0.
@@ -157,5 +157,81 @@ describe("disconnects", () => {
     game.disconnect("p2");
     expect(game.view("p1").opponentConnected).toBe(false);
     void miss;
+  });
+});
+
+describe("changing a submitted fleet", () => {
+  it("lets a ready player unready while the opponent is still placing", () => {
+    const game = new Game("ABC234");
+    game.join();
+    game.join();
+    game.ready("p1", fleet);
+    expect(game.unready("p1").ok).toBe(true);
+    expect(game.view("p1").youReady).toBe(false);
+    expect(game.view("p1").ships).toEqual([]);
+    expect(game.view("p2").opponentReady).toBe(false);
+    // Readying again with a changed fleet works.
+    const moved = fleet.map((s) => ({ ...s, y: s.y + 5 }));
+    expect(game.ready("p1", moved).ok).toBe(true);
+    expect(game.view("p1").ships).toEqual(moved);
+  });
+
+  it("rejects unready when not ready or once the game has started", () => {
+    const game = new Game("ABC234");
+    game.join();
+    game.join();
+    expect(game.unready("p1")).toMatchObject({ ok: false, code: "not-ready" });
+    game.ready("p1", fleet);
+    game.ready("p2", fleet);
+    expect(game.unready("p1")).toMatchObject({ ok: false, code: "wrong-phase" });
+  });
+});
+
+describe("rematch and score", () => {
+  function finishedGame() {
+    const game = startedGame();
+    const first: Seat = game.view("p1").yourTurn ? "p1" : "p2";
+    for (const { x, y } of allCells) game.fire(first, x, y);
+    return { game, winner: first, loser: (first === "p1" ? "p2" : "p1") as Seat };
+  }
+
+  it("counts wins for each side", () => {
+    const { game, winner, loser } = finishedGame();
+    expect(game.view(winner).score).toEqual({ you: 1, opponent: 0 });
+    expect(game.view(loser).score).toEqual({ you: 0, opponent: 1 });
+  });
+
+  it("only starts a new round once both players ask, keeping the score", () => {
+    const { game, winner, loser } = finishedGame();
+    expect(game.rematch(winner)).toMatchObject({ ok: true, value: { started: false } });
+    expect(game.phase).toBe("finished");
+    expect(game.view(loser).opponentWantsRematch).toBe(true);
+    expect(game.view(winner).youWantRematch).toBe(true);
+
+    expect(game.rematch(loser)).toMatchObject({ ok: true, value: { started: true } });
+    const view = game.view(winner);
+    expect(view.phase).toBe("placing");
+    expect(view).toMatchObject({
+      winner: null,
+      youReady: false,
+      opponentReady: false,
+      ships: [],
+      shotsAtYou: [],
+      yourShots: [],
+      sunkOpponentShips: [],
+      opponentShips: null,
+      youWantRematch: false,
+      opponentWantsRematch: false,
+      score: { you: 1, opponent: 0 },
+    });
+
+    game.ready("p1", fleet);
+    game.ready("p2", fleet);
+    expect(game.phase).toBe("playing");
+  });
+
+  it("rejects a rematch before the game is over", () => {
+    const game = startedGame();
+    expect(game.rematch("p1")).toMatchObject({ ok: false, code: "wrong-phase" });
   });
 });

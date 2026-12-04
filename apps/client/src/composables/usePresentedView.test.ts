@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, shallowRef } from "vue";
 import type { GameView } from "@battleships/protocol";
 import { usePresentedView } from "./usePresentedView";
-import { SHOT_ANIMATION_MS } from "../three/layout";
+import { SHOT_ANIMATION_MS, SHOT_STAGGER_MS, SINK_ANIMATION_MS } from "../three/layout";
 
 const view = (over: Partial<GameView> = {}): GameView => ({
   id: "ABC234",
@@ -18,6 +18,9 @@ const view = (over: Partial<GameView> = {}): GameView => ({
   yourShots: [],
   sunkOpponentShips: [],
   opponentShips: null,
+  score: { you: 0, opponent: 0 },
+  youWantRematch: false,
+  opponentWantsRematch: false,
   ...over,
 });
 
@@ -69,10 +72,59 @@ describe("usePresentedView", () => {
     expect(shown.value?.winner).toBeNull();
     expect(shown.value?.sunkOpponentShips).toEqual([]);
 
+    // Shot landed: the ship is shown sunk so it can go under, the outcome waits.
     vi.advanceTimersByTime(SHOT_ANIMATION_MS + 1);
+    expect(shown.value?.sunkOpponentShips).toEqual([ship]);
+    expect(shown.value?.phase).toBe("playing");
+    expect(shown.value?.winner).toBeNull();
+
+    vi.advanceTimersByTime(SINK_ANIMATION_MS);
     expect(shown.value?.phase).toBe("finished");
     expect(shown.value?.winner).toBe("you");
+  });
+
+  it("blocks firing until a sunk ship has gone down", async () => {
+    const { source, shown, holding } = setup();
+    const ship = { kind: "destroyer", x: 0, y: 0, orientation: "h" } as const;
+    const shots = [
+      { x: 0, y: 0, hit: true },
+      { x: 1, y: 0, hit: true },
+    ];
+    source.value = view({ yourShots: shots.slice(0, 1) });
+    await nextTick();
+    vi.advanceTimersByTime(SHOT_ANIMATION_MS + 1);
+    expect(holding.value).toBe(false); // a plain hit only waits for the shell
+
+    source.value = view({ yourShots: shots, sunkOpponentShips: [ship] });
+    await nextTick();
+    vi.advanceTimersByTime(SHOT_ANIMATION_MS + 1);
     expect(shown.value?.sunkOpponentShips).toEqual([ship]);
+    expect(holding.value).toBe(true);
+
+    vi.advanceTimersByTime(SINK_ANIMATION_MS - 10);
+    expect(holding.value).toBe(true);
+    vi.advanceTimersByTime(20);
+    expect(holding.value).toBe(false);
+    expect(shown.value?.yourTurn).toBe(true);
+  });
+
+  it("also waits for one of your own ships to sink before showing their turn ended", async () => {
+    const ship = { kind: "destroyer", x: 0, y: 0, orientation: "h" } as const;
+    const { source, shown, holding } = setup(view({ ships: [ship], yourTurn: false }));
+    source.value = view({
+      ships: [ship],
+      yourTurn: false,
+      shotsAtYou: [
+        { x: 0, y: 0, hit: true },
+        { x: 1, y: 0, hit: true },
+      ],
+    });
+    await nextTick();
+    vi.advanceTimersByTime(SHOT_ANIMATION_MS + SHOT_STAGGER_MS + 1); // two shells, staggered
+    expect(shown.value?.shotsForSunk).toHaveLength(2); // your ship starts sinking
+    expect(holding.value).toBe(true);
+    vi.advanceTimersByTime(SINK_ANIMATION_MS);
+    expect(holding.value).toBe(false);
   });
 
   it("keeps holding when more updates arrive mid-animation, then shows the latest", async () => {

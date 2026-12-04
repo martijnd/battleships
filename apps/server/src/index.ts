@@ -130,7 +130,13 @@ function handle(ws: WebSocket, conn: Connection, msg: ClientMessage) {
   if (!game || !seat) return sendError(ws, "not-joined", "Join a game first");
 
   const result =
-    msg.type === "ready" ? game.ready(seat, msg.ships) : game.fire(seat, msg.x, msg.y);
+    msg.type === "ready"
+      ? game.ready(seat, msg.ships)
+      : msg.type === "unready"
+        ? game.unready(seat)
+        : msg.type === "rematch"
+          ? game.rematch(seat)
+          : game.fire(seat, msg.x, msg.y);
   if (!result.ok) return sendError(ws, result.code, result.message);
   broadcast(game);
 }

@@ -1,6 +1,15 @@
 import * as THREE from "three";
 import { BOARD_SIZE, PlacedShip, ShipKind, shipLength } from "@battleships/protocol";
-import { BOTTOM, PEG_DROP_SECONDS, PITCH, SHELL_SECONDS, SHOT_STAGGER_SECONDS, TOP } from "./layout";
+import {
+  BOTTOM,
+  PEG_DROP_SECONDS,
+  PITCH,
+  SHELL_SECONDS,
+  SHOT_STAGGER_SECONDS,
+  SINK_SECONDS,
+  TOP,
+  WRECK_DELAY_SECONDS,
+} from "./layout";
 import { createGhost, createShip, ShipModel } from "./ships";
 
 export interface Cell {
@@ -165,7 +174,7 @@ export class BoardScene {
       if (shouldSink && !entry.sunk) {
         entry.sunk = true;
         if (instant) entry.sinkP = 1;
-        else entry.sinkAt = now + (entry.spawnAt !== null ? 0.9 : 0.05);
+        else entry.sinkAt = now + (entry.spawnAt !== null ? WRECK_DELAY_SECONDS : 0.05);
       } else if (!shouldSink && entry.sunk) {
         entry.sunk = false;
         entry.sinkAt = null;
@@ -360,7 +369,7 @@ export class BoardScene {
       if (p >= 1) entry.spawnAt = null;
     }
     if (entry.sunk && entry.sinkAt !== null && now >= entry.sinkAt) {
-      entry.sinkP = this.reduced ? 1 : clamp01((now - entry.sinkAt) / 2);
+      entry.sinkP = this.reduced ? 1 : clamp01((now - entry.sinkAt) / SINK_SECONDS);
     }
     const e = easeInOut(entry.sinkP);
     const wobble = this.reduced ? 0 : 1;

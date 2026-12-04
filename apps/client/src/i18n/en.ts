@@ -25,6 +25,11 @@ export const en = {
     takeOver: "Play here instead",
     back: "Back to start",
     playAgain: "Play again",
+    rematch: {
+      waiting: "Waiting for your opponent…",
+      opponentWants: "Your opponent wants to play again",
+    },
+    score: { label: "Score", you: "You", opponent: "Them" },
     invite: {
       title: "Invite a friend",
       text: "Send them this link. You can place your ships while you wait.",
@@ -37,6 +42,7 @@ export const en = {
       title: "Place your fleet",
       waitingForOpponent: "Waiting for your opponent to place their fleet",
       fleetReady: "Your fleet is ready. Waiting for an opponent.",
+      edit: "Change fleet",
     },
     turn: {
       yours: "Your turn. Fire away!",
@@ -78,6 +84,7 @@ export const en = {
     "invalid-fleet": "That fleet layout isn't allowed.",
     "invalid-shot": "You can't fire there.",
     "already-ready": "You're already ready.",
+    "not-ready": "You haven't submitted your fleet yet.",
   } satisfies Record<ErrorCode, string>,
 };
 

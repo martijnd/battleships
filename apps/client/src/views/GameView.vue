@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { FLEET, sunkShips } from "@battleships/protocol";
+import { FLEET, sunkShips, type PlacedShip } from "@battleships/protocol";
 import { useGameStore } from "../stores/game";
 import { usePresentedView } from "../composables/usePresentedView";
 import Grid from "../components/Grid.vue";
@@ -20,6 +20,19 @@ onUnmounted(() => store.disconnect());
 
 // Shots show up at once; what they change waits for the animation (see composable).
 const { shown: view, holding } = usePresentedView(computed(() => store.view));
+// The last fleet you submitted, so taking it back (or a rematch) starts from it
+// instead of an empty board. Taken from the server's view, so it survives a refresh.
+const lastFleet = ref<PlacedShip[]>([]);
+watch(
+  () => store.view?.ships,
+  (ships) => {
+    if (ships?.length) lastFleet.value = ships;
+  },
+  { immediate: true }
+);
+const noShots = new Map();
+const hasScore = computed(() => !!view.value && view.value.score.you + view.value.score.opponent > 0);
+
 const inviteUrl = computed(() => `${location.origin}/g/${props.id}`);
 const copied = ref(false);
 
@@ -106,18 +119,30 @@ const boards = computed(() => {
       </section>
 
       <!-- Placing ships -->
-      <section v-if="(view.phase === 'waiting' || view.phase === 'placing') && !view.youReady">
-        <h2 class="mb-4 font-display text-2xl">{{ t("game.place.title") }}</h2>
-        <ShipPlacement @ready="store.ready" />
-      </section>
-      <p v-else-if="view.phase === 'placing'" class="font-display text-2xl">
-        {{ t("game.place.waitingForOpponent") }}<span class="inline-flex gap-0.5">
-          <i v-for="n in 3" :key="n" class="not-italic [animation:dots_1.2s_infinite]" :style="{ animationDelay: `${n * 0.2}s` }">.</i>
-        </span>
-      </p>
-      <p v-else-if="view.phase === 'waiting'" class="font-display text-2xl">
-        {{ t("game.place.fleetReady") }}
-      </p>
+      <template v-if="view.phase === 'waiting' || view.phase === 'placing'">
+        <p v-if="hasScore" class="mb-3 text-sm font-semibold text-slate-300">
+          {{ t("game.score.label") }}: {{ t("game.score.you") }} {{ view.score.you }} – {{ view.score.opponent }} {{ t("game.score.opponent") }}
+        </p>
+        <section v-if="!view.youReady">
+          <h2 class="mb-4 font-display text-2xl">{{ t("game.place.title") }}</h2>
+          <ShipPlacement :initial="lastFleet" @ready="store.ready" />
+        </section>
+        <!-- Ready: show the fleet you submitted, and let you take it back to change it -->
+        <section v-else class="flex flex-col items-start gap-5">
+          <p class="font-display text-xl sm:text-2xl">
+            <template v-if="view.phase === 'placing'">
+              {{ t("game.place.waitingForOpponent") }}<span class="inline-flex gap-0.5">
+                <i v-for="n in 3" :key="n" class="not-italic [animation:dots_1.2s_infinite]" :style="{ animationDelay: `${n * 0.2}s` }">.</i>
+              </span>
+            </template>
+            <template v-else>{{ t("game.place.fleetReady") }}</template>
+          </p>
+          <div class="flex flex-col items-start gap-4 md:flex-row md:items-end md:gap-8">
+            <Grid :cells="noShots" :ships="view.ships" :label="t('game.boards.mine')" />
+            <button class="btn-ghost" @click="store.unready()">{{ t("game.place.edit") }}</button>
+          </div>
+        </section>
+      </template>
 
       <!-- Battle -->
       <section v-if="view.phase === 'playing' || view.phase === 'finished'">
@@ -142,9 +167,22 @@ const boards = computed(() => {
             <template v-else-if="view.yourTurn">{{ t("game.turn.yours") }}</template>
             <template v-else>{{ t("game.turn.theirs") }}</template>
           </h2>
-          <button v-if="view.phase === 'finished'" class="btn-buoy !px-4 !py-1.5 text-sm sm:text-base" @click="router.push('/')">
-            {{ t("game.playAgain") }}
-          </button>
+          <span
+            v-if="hasScore"
+            class="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-sm font-semibold sm:text-base"
+            :aria-label="t('game.score.label')"
+          >
+            {{ t("game.score.you") }} {{ view.score.you }} – {{ view.score.opponent }} {{ t("game.score.opponent") }}
+          </span>
+          <template v-if="view.phase === 'finished'">
+            <button v-if="!view.youWantRematch" class="btn-buoy !px-4 !py-1.5 text-sm sm:text-base" @click="store.rematch()">
+              {{ t("game.playAgain") }}
+            </button>
+            <span v-else class="text-sm font-semibold text-slate-300 sm:text-base" role="status">{{ t("game.rematch.waiting") }}</span>
+            <span v-if="view.opponentWantsRematch && !view.youWantRematch" class="text-sm font-semibold text-buoy sm:text-base" role="status">
+              {{ t("game.rematch.opponentWants") }}
+            </span>
+          </template>
         </div>
 
         <div class="flex flex-col gap-2 sm:gap-10 lg:flex-row lg:gap-12">

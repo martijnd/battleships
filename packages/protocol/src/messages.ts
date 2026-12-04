@@ -28,7 +28,11 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("ready"),
     ships: z.array(placedShipSchema).max(FLEET.length),
   }),
+  /** Take back a submitted fleet to change it, while the opponent is still placing. */
+  z.object({ type: z.literal("unready") }),
   z.object({ type: z.literal("fire"), x: coord, y: coord }),
+  /** After a game: ask for another round. Starts once both players have asked. */
+  z.object({ type: z.literal("rematch") }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
@@ -60,6 +64,11 @@ export interface GameView {
   sunkOpponentShips: z.infer<typeof placedShipSchema>[];
   /** Opponent's full fleet, only revealed once the game is finished. */
   opponentShips: z.infer<typeof placedShipSchema>[] | null;
+  /** Games won by each side in this session. */
+  score: { you: number; opponent: number };
+  /** After a game: who has asked to play again. */
+  youWantRematch: boolean;
+  opponentWantsRematch: boolean;
 }
 
 export type ErrorCode =
@@ -71,7 +80,8 @@ export type ErrorCode =
   | "not-your-turn"
   | "invalid-fleet"
   | "invalid-shot"
-  | "already-ready";
+  | "already-ready"
+  | "not-ready";
 
 export type ServerMessage =
   | { type: "joined"; token: string; view: GameView }

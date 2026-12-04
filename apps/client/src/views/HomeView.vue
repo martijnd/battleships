@@ -65,9 +65,9 @@ onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-  <section class="mt-10 grid items-center gap-12 md:mt-16 md:grid-cols-[1fr_auto]">
+  <section class="mt-10 grid grid-cols-[minmax(0,1fr)] items-center gap-12 md:mt-16 md:grid-cols-[minmax(0,1fr)_auto]">
     <div class="flex max-w-md flex-col gap-6">
-      <h1 class="font-display text-5xl leading-[1.02] sm:text-6xl">{{ t("home.title") }}</h1>
+      <h1 class="font-display text-4xl leading-[1.02] min-[380px]:text-5xl sm:text-6xl">{{ t("home.title") }}</h1>
       <p class="text-lg text-slate-300">
         {{ t("home.intro") }}
       </p>

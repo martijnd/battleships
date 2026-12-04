@@ -15,10 +15,16 @@ import Grid from "./Grid.vue";
 import { HULL } from "./ships";
 import { t } from "../i18n";
 
+const props = defineProps<{
+  /** Fleet to start from, e.g. the one you just took back to change. */
+  initial?: PlacedShip[];
+}>();
 const emit = defineEmits<{ ready: [ships: PlacedShip[]] }>();
 
-const placed = ref<Partial<Record<ShipKind, PlacedShip>>>({});
-const selected = ref<ShipKind | null>(FLEET[0].kind);
+const placed = ref<Partial<Record<ShipKind, PlacedShip>>>(
+  Object.fromEntries((props.initial ?? []).map((s) => [s.kind, s]))
+);
+const selected = ref<ShipKind | null>(FLEET.find((s) => !placed.value[s.kind])?.kind ?? null);
 const orientation = ref<Orientation>("h");
 const hover = ref<{ x: number; y: number } | null>(null);
 

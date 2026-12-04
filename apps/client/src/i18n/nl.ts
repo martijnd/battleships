@@ -20,6 +20,11 @@ export const nl: Messages = {
     takeOver: "Hier verder spelen",
     back: "Terug naar start",
     playAgain: "Nog een keer",
+    rematch: {
+      waiting: "Wachten op je tegenstander…",
+      opponentWants: "Je tegenstander wil nog een keer",
+    },
+    score: { label: "Stand", you: "Jij", opponent: "Zij" },
     invite: {
       title: "Nodig een vriend uit",
       text: "Stuur deze link naar je tegenstander. Je kunt je schepen alvast plaatsen terwijl je wacht.",
@@ -32,6 +37,7 @@ export const nl: Messages = {
       title: "Plaats je vloot",
       waitingForOpponent: "Wachten tot je tegenstander de vloot heeft geplaatst",
       fleetReady: "Je vloot staat klaar. Wachten op een tegenstander.",
+      edit: "Vloot aanpassen",
     },
     turn: {
       yours: "Jouw beurt. Vuur!",
@@ -73,5 +79,6 @@ export const nl: Messages = {
     "invalid-fleet": "Deze opstelling van de vloot is niet toegestaan.",
     "invalid-shot": "Daar kun je niet schieten.",
     "already-ready": "Je staat al klaar.",
+    "not-ready": "Je hebt je vloot nog niet ingediend.",
   },
 };

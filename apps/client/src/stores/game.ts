@@ -116,7 +116,9 @@ export const useGameStore = defineStore("game", () => {
   }
 
   const ready = (ships: PlacedShip[]) => send({ type: "ready", ships });
+  const unready = () => send({ type: "unready" });
   const fire = (x: number, y: number) => send({ type: "fire", x, y });
+  const rematch = () => send({ type: "rematch" });
 
-  return { view, status, errorCode, connect, disconnect, takeOver, ready, fire };
+  return { view, status, errorCode, connect, disconnect, takeOver, ready, unready, fire, rematch };
 });
