@@ -13,6 +13,7 @@ import {
 } from "@battleships/protocol";
 import Grid from "./Grid.vue";
 import { HULL } from "./ships";
+import { turnAround } from "./placement";
 import { t } from "../i18n";
 
 const props = defineProps<{
@@ -27,6 +28,8 @@ const placed = ref<Partial<Record<ShipKind, PlacedShip>>>(
 const selected = ref<ShipKind | null>(FLEET.find((s) => !placed.value[s.kind])?.kind ?? null);
 const orientation = ref<Orientation>("h");
 const hover = ref<{ x: number; y: number } | null>(null);
+/** The ship you just picked up by tapping it, and the cell you tapped. */
+const lifted = ref<{ ship: PlacedShip; at: { x: number; y: number } } | null>(null);
 
 const placedList = computed(() => Object.values(placed.value) as PlacedShip[]);
 const complete = computed(() => placedList.value.length === FLEET.length);
@@ -40,41 +43,61 @@ function occupiedBy(except?: ShipKind) {
   return map;
 }
 
+function fits(ship: PlacedShip) {
+  const occupied = occupiedBy(ship.kind);
+  return shipCells(ship).every((c) => inBounds(c) && !occupied.has(cellKey(c)));
+}
+
 const preview = computed(() => {
   if (!selected.value || !hover.value) return null;
+  // Tapping the cell you just lifted a ship from turns it in place.
+  const l = lifted.value;
+  if (l && l.ship.kind === selected.value && l.at.x === hover.value.x && l.at.y === hover.value.y) {
+    return { ship: turnAround(l.ship, l.at, fits) ?? l.ship, valid: true };
+  }
   const ship: PlacedShip = { kind: selected.value, orientation: orientation.value, ...hover.value };
-  const occupied = occupiedBy(selected.value);
-  const valid = shipCells(ship).every((c) => inBounds(c) && !occupied.has(cellKey(c)));
-  return { ship, valid };
+  return { ship, valid: fits(ship) };
 });
 
-function pickUp(kind: ShipKind) {
+function pickUp(kind: ShipKind, at?: { x: number; y: number }) {
   const { [kind]: removed, ...rest } = placed.value;
   if (removed) orientation.value = removed.orientation;
+  lifted.value = removed && at ? { ship: removed, at } : null;
   placed.value = rest;
   selected.value = kind;
 }
 
 function onClick(x: number, y: number) {
   if (preview.value?.valid) {
-    placed.value = { ...placed.value, [preview.value.ship.kind]: preview.value.ship };
+    const ship = preview.value.ship;
+    placed.value = { ...placed.value, [ship.kind]: ship };
+    orientation.value = ship.orientation;
+    lifted.value = null;
     selected.value = FLEET.find((s) => !placed.value[s.kind])?.kind ?? null;
+    // Touch has no hover to move the next ship's ghost off this cell, so drop
+    // it; a mouse brings it back on its next move.
+    hover.value = null;
     return;
   }
   const kind = occupiedBy().get(cellKey({ x, y }));
-  if (kind) pickUp(kind);
+  if (kind) pickUp(kind, { x, y });
 }
 
-const rotate = () => (orientation.value = orientation.value === "h" ? "v" : "h");
+function rotate() {
+  orientation.value = orientation.value === "h" ? "v" : "h";
+  lifted.value = null;
+}
 
 function randomize() {
   placed.value = Object.fromEntries(randomFleet().map((s) => [s.kind, s]));
   selected.value = null;
+  lifted.value = null;
 }
 
 function clear() {
   placed.value = {};
   selected.value = FLEET[0].kind;
+  lifted.value = null;
 }
 
 function onKey(event: KeyboardEvent) {

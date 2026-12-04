@@ -56,7 +56,7 @@ export const en = {
     pick: "Pick a ship, then tap the board to drop it.",
     keyBefore: "Press",
     keyAfter: "to turn it.",
-    move: "Tap a placed ship to move it.",
+    move: "Tap a placed ship to move it, or tap it twice to turn it.",
     turn: "Turn",
     shuffle: "Shuffle",
     clear: "Clear",

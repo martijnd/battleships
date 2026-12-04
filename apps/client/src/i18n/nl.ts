@@ -51,7 +51,7 @@ export const nl: Messages = {
     pick: "Kies een schip en tik op het bord om het neer te zetten.",
     keyBefore: "Druk op",
     keyAfter: "om het te draaien.",
-    move: "Tik op een geplaatst schip om het te verplaatsen.",
+    move: "Tik op een geplaatst schip om het te verplaatsen, of tik er twee keer op om het te draaien.",
     turn: "Draaien",
     shuffle: "Willekeurig",
     clear: "Wissen",
