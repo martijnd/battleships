@@ -13,7 +13,6 @@ import {
 } from "@battleships/protocol";
 import Grid from "./Grid.vue";
 import { HULL } from "./ships";
-import { turnAround } from "./placement";
 import { t } from "../i18n";
 
 const props = defineProps<{
@@ -28,8 +27,6 @@ const placed = ref<Partial<Record<ShipKind, PlacedShip>>>(
 const selected = ref<ShipKind | null>(FLEET.find((s) => !placed.value[s.kind])?.kind ?? null);
 const orientation = ref<Orientation>("h");
 const hover = ref<{ x: number; y: number } | null>(null);
-/** The ship you just picked up by tapping it, and the cell you tapped. */
-const lifted = ref<{ ship: PlacedShip; at: { x: number; y: number } } | null>(null);
 
 const placedList = computed(() => Object.values(placed.value) as PlacedShip[]);
 const complete = computed(() => placedList.value.length === FLEET.length);
@@ -43,61 +40,41 @@ function occupiedBy(except?: ShipKind) {
   return map;
 }
 
-function fits(ship: PlacedShip) {
-  const occupied = occupiedBy(ship.kind);
-  return shipCells(ship).every((c) => inBounds(c) && !occupied.has(cellKey(c)));
-}
-
 const preview = computed(() => {
   if (!selected.value || !hover.value) return null;
-  // Tapping the cell you just lifted a ship from turns it in place.
-  const l = lifted.value;
-  if (l && l.ship.kind === selected.value && l.at.x === hover.value.x && l.at.y === hover.value.y) {
-    return { ship: turnAround(l.ship, l.at, fits) ?? l.ship, valid: true };
-  }
   const ship: PlacedShip = { kind: selected.value, orientation: orientation.value, ...hover.value };
-  return { ship, valid: fits(ship) };
+  const occupied = occupiedBy(selected.value);
+  const valid = shipCells(ship).every((c) => inBounds(c) && !occupied.has(cellKey(c)));
+  return { ship, valid };
 });
 
-function pickUp(kind: ShipKind, at?: { x: number; y: number }) {
+function pickUp(kind: ShipKind) {
   const { [kind]: removed, ...rest } = placed.value;
   if (removed) orientation.value = removed.orientation;
-  lifted.value = removed && at ? { ship: removed, at } : null;
   placed.value = rest;
   selected.value = kind;
 }
 
 function onClick(x: number, y: number) {
   if (preview.value?.valid) {
-    const ship = preview.value.ship;
-    placed.value = { ...placed.value, [ship.kind]: ship };
-    orientation.value = ship.orientation;
-    lifted.value = null;
+    placed.value = { ...placed.value, [preview.value.ship.kind]: preview.value.ship };
     selected.value = FLEET.find((s) => !placed.value[s.kind])?.kind ?? null;
-    // Touch has no hover to move the next ship's ghost off this cell, so drop
-    // it; a mouse brings it back on its next move.
-    hover.value = null;
     return;
   }
   const kind = occupiedBy().get(cellKey({ x, y }));
-  if (kind) pickUp(kind, { x, y });
+  if (kind) pickUp(kind);
 }
 
-function rotate() {
-  orientation.value = orientation.value === "h" ? "v" : "h";
-  lifted.value = null;
-}
+const rotate = () => (orientation.value = orientation.value === "h" ? "v" : "h");
 
 function randomize() {
   placed.value = Object.fromEntries(randomFleet().map((s) => [s.kind, s]));
   selected.value = null;
-  lifted.value = null;
 }
 
 function clear() {
   placed.value = {};
   selected.value = FLEET[0].kind;
-  lifted.value = null;
 }
 
 function onKey(event: KeyboardEvent) {
@@ -109,15 +86,35 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 
 <template>
   <div class="flex flex-col items-start gap-8 md:flex-row">
-    <Grid
-      :cells="new Map()"
-      :ships="placedList"
-      :ghost="preview"
-      interactive
-      @click="onClick"
-      @hover="(x, y) => (hover = { x, y })"
-      @leave="hover = null"
-    />
+    <div class="flex flex-col items-start gap-3">
+      <Grid
+        :cells="new Map()"
+        :ships="placedList"
+        :ghost="preview"
+        interactive
+        @click="onClick"
+        @hover="(x, y) => (hover = { x, y })"
+        @leave="hover = null"
+      />
+      <!-- Right under the board, where your thumb already is while placing -->
+      <button class="btn-ghost" @click="rotate">
+        <svg
+          class="h-5 w-5 transition-transform duration-200"
+          :class="{ 'rotate-90': orientation === 'v' }"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+          <path d="M20 4v5h-5" />
+        </svg>
+        {{ t("placement.turn") }}
+      </button>
+    </div>
 
     <div class="flex w-full max-w-xs flex-col gap-4">
       <p class="text-white/80">
@@ -149,7 +146,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         </li>
       </ul>
       <div class="flex flex-wrap gap-2">
-        <button class="btn-ghost" @click="rotate">{{ t("placement.turn") }}</button>
         <button class="btn-ghost" @click="randomize">{{ t("placement.shuffle") }}</button>
         <button class="btn-ghost" @click="clear">{{ t("placement.clear") }}</button>
       </div>
